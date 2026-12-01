@@ -25,8 +25,7 @@ function(tflite_plugin_add_library target)
   )
 
   target_include_directories(${target} PRIVATE ${TFLITE_GENERATED_INCLUDE_DIRS})
-  target_link_libraries(${target} PRIVATE
-    ${ARG_LIBS} tensorflow-lite ${TFLITE_PLUGIN_ABSL_DEPS})
+  target_link_libraries(${target} PRIVATE ${ARG_LIBS} tensorflow-lite)
 
   if(APPLE)
     target_link_options(${target} PRIVATE

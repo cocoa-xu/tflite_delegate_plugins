@@ -7,10 +7,8 @@ on:
 
 env:
   # LITERT_VER is what a plugin has to match: the runtime is built from LiteRT's
-  # tflite subtree. TFLITE_VER is the TensorFlow release LiteRT's own build
-  # reaches into for compiler/mlir/lite, TSL and XLA.
-  LITERT_VER: "2.2.0"
-  TFLITE_VER: "2.21.0-rc0"
+  # tflite subtree.
+  LITERT_VER: "2.4.0"
 
 jobs:
   macos:
@@ -20,17 +18,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runs_on: macos-14, triple: aarch64-apple-darwin }
+          - { runs_on: macos-15, triple: aarch64-apple-darwin }
           - { runs_on: macos-15-intel, triple: x86_64-apple-darwin }
 
     steps:
       - uses: actions/checkout@v7
-
-      - name: Cache TensorFlow sources
-        uses: actions/cache@v6
-        with:
-          path: build/_deps/tensorflow-src
-          key: tf-src-${{ env.TFLITE_VER }}
 
       - name: Cache LiteRT sources
         uses: actions/cache@v6
@@ -46,11 +38,10 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/.ccache
-          key: ccache-${{ matrix.triple }}-${{ env.LITERT_VER }}-${{ hashFiles('CMakeLists.txt') }}-${{ github.run_id }}
+          key: ccache-${{ matrix.triple }}-${{ matrix.runs_on }}-${{ env.LITERT_VER }}-${{ hashFiles('CMakeLists.txt') }}-${{ github.run_id }}
           restore-keys: |
-            ccache-${{ matrix.triple }}-${{ env.LITERT_VER }}-${{ hashFiles('CMakeLists.txt') }}-
-            ccache-${{ matrix.triple }}-${{ env.TFLITE_VER }}-
-            ccache-${{ matrix.triple }}-
+            ccache-${{ matrix.triple }}-${{ matrix.runs_on }}-${{ env.LITERT_VER }}-${{ hashFiles('CMakeLists.txt') }}-
+            ccache-${{ matrix.triple }}-${{ matrix.runs_on }}-${{ env.LITERT_VER }}-
 
       - name: Configure ccache
         run: |
@@ -76,7 +67,7 @@ jobs:
 
       - name: Build
         run: |
-          cmake -S . -B build -D CMAKE_BUILD_TYPE=RelWithDebInfo -D LITERT_VER="${LITERT_VER}" -D TFLITE_VER="${TFLITE_VER}" -D TFLITE_PLUGINS_COREML=OFF -D CMAKE_C_COMPILER_LAUNCHER=ccache -D CMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake -S . -B build -D CMAKE_BUILD_TYPE=RelWithDebInfo -D LITERT_VER="${LITERT_VER}" -D TFLITE_PLUGINS_COREML=OFF -D CMAKE_C_COMPILER_LAUNCHER=ccache -D CMAKE_CXX_COMPILER_LAUNCHER=ccache -D CMAKE_OBJCXX_COMPILER_LAUNCHER=ccache
           cmake --build build -j$(sysctl -n hw.ncpu)
 
       - name: Verify
@@ -169,12 +160,6 @@ jobs:
 
       - uses: actions/checkout@v7
 
-      - name: Cache TensorFlow sources
-        uses: actions/cache@v6
-        with:
-          path: build/_deps/tensorflow-src
-          key: tf-src-${{ env.TFLITE_VER }}
-
       - name: Cache LiteRT sources
         uses: actions/cache@v6
         with:
@@ -186,11 +171,10 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/.ccache
-          key: ccache-${{ matrix.triple }}-${{ env.LITERT_VER }}-${{ hashFiles('CMakeLists.txt') }}-${{ github.run_id }}
+          key: ccache-${{ matrix.triple }}-${{ matrix.runs_on }}-${{ env.LITERT_VER }}-${{ hashFiles('CMakeLists.txt') }}-${{ github.run_id }}
           restore-keys: |
-            ccache-${{ matrix.triple }}-${{ env.LITERT_VER }}-${{ hashFiles('CMakeLists.txt') }}-
-            ccache-${{ matrix.triple }}-${{ env.TFLITE_VER }}-
-            ccache-${{ matrix.triple }}-
+            ccache-${{ matrix.triple }}-${{ matrix.runs_on }}-${{ env.LITERT_VER }}-${{ hashFiles('CMakeLists.txt') }}-
+            ccache-${{ matrix.triple }}-${{ matrix.runs_on }}-${{ env.LITERT_VER }}-
 
       - name: Configure ccache
         run: |
@@ -217,7 +201,7 @@ jobs:
       - name: Build
         run: |
           export CC=/usr/bin/gcc-10 CXX=/usr/bin/g++-10
-          cmake -S . -B build -G Ninja -D CMAKE_BUILD_TYPE=RelWithDebInfo -D LITERT_VER="${LITERT_VER}" -D TFLITE_VER="${TFLITE_VER}" -D TFLITE_PLUGINS_COREML=OFF -D CMAKE_C_COMPILER_LAUNCHER=ccache -D CMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake -S . -B build -G Ninja -D CMAKE_BUILD_TYPE=RelWithDebInfo -D LITERT_VER="${LITERT_VER}" -D TFLITE_PLUGINS_COREML=OFF -D CMAKE_C_COMPILER_LAUNCHER=ccache -D CMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build -j$(nproc)
 
       - name: Verify

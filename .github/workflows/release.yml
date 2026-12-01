@@ -6,10 +6,8 @@ on:
 
 env:
   # LITERT_VER is the one a host has to match: the runtime comes from LiteRT's
-  # tflite subtree and tflite_beam:tflite_version/0 answers it. TFLITE_VER names
-  # the TensorFlow release LiteRT builds against and matches nothing a user sees.
-  LITERT_VER: "2.2.0"
-  TFLITE_VER: "2.21.0-rc0"
+  # tflite subtree and tflite_beam:tflite_version/0 answers it.
+  LITERT_VER: "2.4.0"
 
 jobs:
   build:
@@ -93,8 +91,4 @@ jobs:
             $ sha256sum -c tflite_delegate_plugins-<target>.tar.gz.sha256
             ```
 
-            Options passed to the OpenCL plugin do what they say here, which
-            is not true of an upstream build: its parser tests every key with a
-            bare `strcmp` and so acts on the mismatches, accepting invented keys
-            and putting real ones in the wrong field. We patch it at build time.
             See the README for what each plugin accepts.

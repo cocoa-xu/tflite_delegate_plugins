@@ -7,18 +7,43 @@ project(tflite_delegate_plugins
   LANGUAGES CXX
 )
 
+set(TFLITE_PLUGINS_USE_CCACHE "auto" CACHE STRING
+  "Use ccache as the CMake compiler launcher: auto, true/ON, or false/OFF"
+)
+string(TOLOWER "${TFLITE_PLUGINS_USE_CCACHE}" _tflite_plugins_use_ccache)
+if(_tflite_plugins_use_ccache STREQUAL "auto"
+   OR _tflite_plugins_use_ccache STREQUAL "true"
+   OR _tflite_plugins_use_ccache STREQUAL "on"
+   OR _tflite_plugins_use_ccache STREQUAL "1"
+   OR _tflite_plugins_use_ccache STREQUAL "yes")
+  find_program(TFLITE_PLUGINS_CCACHE_PROGRAM ccache NO_CMAKE_FIND_ROOT_PATH)
+  if(TFLITE_PLUGINS_CCACHE_PROGRAM)
+    foreach(_lang IN ITEMS C CXX OBJC OBJCXX)
+      if(NOT DEFINED CMAKE_${_lang}_COMPILER_LAUNCHER
+         AND NOT DEFINED ENV{CMAKE_${_lang}_COMPILER_LAUNCHER})
+        set(CMAKE_${_lang}_COMPILER_LAUNCHER "${TFLITE_PLUGINS_CCACHE_PROGRAM}")
+      endif()
+    endforeach()
+  elseif(NOT _tflite_plugins_use_ccache STREQUAL "auto")
+    message(FATAL_ERROR
+      "TFLITE_PLUGINS_USE_CCACHE=${TFLITE_PLUGINS_USE_CCACHE} requested, "
+      "but ccache was not found in PATH.")
+  endif()
+elseif(NOT (_tflite_plugins_use_ccache STREQUAL "false"
+            OR _tflite_plugins_use_ccache STREQUAL "off"
+            OR _tflite_plugins_use_ccache STREQUAL "0"
+            OR _tflite_plugins_use_ccache STREQUAL "no"))
+  message(FATAL_ERROR
+    "Invalid TFLITE_PLUGINS_USE_CCACHE value '${TFLITE_PLUGINS_USE_CCACHE}'; "
+    "expected auto, true/ON, or false/OFF.")
+endif()
+
 # The runtime these plugins are loaded into is built from LiteRT's tflite
 # subtree, so LITERT_VER is the version a plugin has to match. It is what
 # tflite_beam:tflite_version/0 answers, and a mismatch there is undefined
 # behaviour rather than an error: there is no binary stable delegate interface.
-set(LITERT_VER "2.2.0" CACHE STRING "LiteRT version to build against")
+set(LITERT_VER "2.4.0" CACHE STRING "LiteRT version to build against")
 set(LITERT_SOURCE_DIR "" CACHE PATH "Existing LiteRT source tree; downloaded when empty")
-# TensorFlow is a build dependency of LiteRT rather than the source of the
-# runtime: its CMake reaches into compiler/mlir/lite, TSL and XLA. The version
-# is the one LiteRT pins, and mismatching it links two different definitions of
-# the same flatbuffer tables.
-set(TFLITE_VER "2.21.0-rc0" CACHE STRING "TensorFlow release LiteRT builds against")
-set(TENSORFLOW_SOURCE_DIR "" CACHE PATH "Existing TensorFlow source tree; downloaded when empty")
 
 option(TFLITE_PLUGINS_OPENCL "Build the OpenCL GPU delegate plugin" ON)
 option(TFLITE_PLUGINS_METAL "Build the Metal delegate plugin (Apple only)" ON)
@@ -49,21 +74,20 @@ endif()
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
-list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
-
-include(TFLiteSource)     # locate or download TFLite, then add it
-include(UpstreamFixups)   # defects in TFLite's own build, worked around here
-include(UpstreamPatches)  # corrections to TFLite's own sources
-include(PluginTarget)     # tflite_plugin_add_library()
-
-# enable_language has to be called at directory scope, not from inside the
-# function that needs it: from there CMake configures but then fails to generate
-# with "required internal CMake variable not set".
+# enable_language has to be called at directory scope before LiteRT enables
+# Metal in add_subdirectory, not from inside a function.
 if(APPLE)
   enable_language(OBJCXX)
 endif()
+
+list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
+
+include(TFLiteSource)     # locate or download LiteRT, then add it
+include(UpstreamFixups)   # defects in TFLite's own build, worked around here
+include(PluginTarget)     # tflite_plugin_add_library()
+
 tflite_fixup_metal_delegate()
 
 add_subdirectory(plugins)
 
-message(STATUS "${PROJECT_NAME} ${PROJECT_VERSION}: LiteRT ${LITERT_VER} from ${LITERT_SOURCE_DIR}, TensorFlow ${TFLITE_VER} from ${TENSORFLOW_SOURCE_DIR}")
+message(STATUS "${PROJECT_NAME} ${PROJECT_VERSION}: LiteRT ${LITERT_VER} from ${LITERT_SOURCE_DIR}")
