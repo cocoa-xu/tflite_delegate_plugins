@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(tflite_delegate_plugins
-  VERSION 0.1.0
+  VERSION 0.2.0
   DESCRIPTION "TensorFlow Lite delegate plugins for the external-delegate ABI"
   HOMEPAGE_URL "https://github.com/cocoa-xu/tflite_delegate_plugins"
   LANGUAGES CXX

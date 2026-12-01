@@ -10,6 +10,21 @@ filename. Upstream provides no binary-stable delegate interface, so a plugin is
 only valid for a host built from the same LiteRT release, which is the number
 `tflite_beam:tflite_version/0` answers.
 
+## [0.2.0] - 2026-12-01
+
+Built against LiteRT 2.4.0. Pairs with `tflite_beam` 1.2.0 and later (`tflite_beam:tflite_version/0` answers `<<"2.4.0">>`).
+
+### Changed
+
+- Upgraded `LITERT_VER` from `2.2.0` to `2.4.0`.
+- Dropped the full TensorFlow source download (`TFLITE_VER` / `TENSORFLOW_SOURCE_DIR`) and the Eigen GitLab mirror override: LiteRT 2.4.0 fetches only the header-only TensorFlow files it needs via `Findtensorflow_headers.cmake` and downloads Eigen from `mirror.tensorflow.org` by default.
+- Added `TFLITE_PLUGINS_USE_CCACHE` (`auto` by default) to `CMakeLists.txt`, enabled `CMAKE_OBJCXX_COMPILER_LAUNCHER=ccache` on macOS CI, scoped CI ccache keys to `LITERT_VER` and runner image, and migrated the retired `macos-14` runner to `macos-15`.
+
+### Removed
+
+- Deleted `cmake/UpstreamPatches.cmake`: LiteRT 2.4.0 fixed both the inverted `strcmp` option checks in the OpenCL delegate and the null-pointer guard in `TfLiteGpuDelegateV2Delete`. `plugins/opencl/plugin_adaptor.cc` now simply undefines `TFL_STATIC_LIBRARY_BUILD` before including upstream's `delegate.cc` to keep both entry points visible.
+- Removed the `absl::log` link workaround and the duplicated Metal source list and `flatc` rule from `cmake/UpstreamFixups.cmake`: LiteRT 2.4.0 links `absl::log` into `tensorflow-lite` and builds `metal_delegate` directly. Only the `inference_context_generated.h` path symlink and `metal_delegate`'s absl/fp16 dependencies remain.
+
 ## [0.1.0] - 2026-08-26
 
 Built against LiteRT 2.2.0. A plugin only loads into a host built from the same
